@@ -21,7 +21,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       return NextResponse.redirect(meta.src, 302);
     }
 
-    // webdav(需认证) / base64(需解码) → 服务端中转
+    // webdav(需认证) / base64(需解码) / edgeone(需 SDK 签名鉴权) → 服务端中转
     const [buffer] = await getFile([id], 'buffer');
     // 返回文件内容
     return new NextResponse(new Uint8Array(buffer as Buffer), {

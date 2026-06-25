@@ -9,7 +9,7 @@ import type { StorageAdapter, SaveResult, StorageConfig } from './types';
  *
  * 凭证通过构造参数传入，由前端在设置页面配置后存入 Options → 服务端读取。
  */
-export class VercelBlobAdapter implements StorageAdapter {
+export class VercelAdapter implements StorageAdapter {
   readonly type = 'vercel' as const;
 
   constructor(config: StorageConfig) {

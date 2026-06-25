@@ -2,7 +2,7 @@
 import mongoose from 'mongoose';
 
 const attachmentSchema = new mongoose.Schema({
-  type: { type: String, required: true, enum: ['base64', 'vercel', 'r2', 'webdav'], default: 'base64' },
+  type: { type: String, required: true, enum: ['base64', 'vercel', 'r2', 'webdav', 'edgeone'], default: 'base64' },
   src: { type: String, required: true },
   name: { type: String, required: true },
   format: { type: String, required: true },

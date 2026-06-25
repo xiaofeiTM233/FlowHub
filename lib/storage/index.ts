@@ -1,9 +1,10 @@
 // lib/storage/index.ts
 import type { StorageAdapter, StorageType, AttachmentData, StorageConfig } from './types';
 import { Base64Adapter } from './base64';
-import { VercelBlobAdapter } from './vercel-blob';
+import { VercelAdapter } from './vercel';
 import { R2Adapter } from './r2';
 import { WebdavAdapter } from './webdav';
+import { EdgeOneAdapter } from './edgeone';
 import dbConnect from '@/lib/db';
 import Attachment from '@/models/attachments';
 import Option from '@/models/options';
@@ -30,14 +31,18 @@ async function loadConfig(): Promise<StorageConfig> {
     webdavUser: p.user,
     webdavPass: p.pass,
     webdavBasePath: p.base_path,
+    edgeoneToken: p.token,
+    edgeoneProjectId: p.project_id,
+    edgeoneStoreName: p.store_name,
   };
 }
 
 export function createAdapter(config: StorageConfig): StorageAdapter {
   switch (config.type) {
-    case 'vercel':  return new VercelBlobAdapter(config);
+    case 'vercel':  return new VercelAdapter(config);
     case 'r2':      return new R2Adapter(config);
     case 'webdav':  return new WebdavAdapter(config);
+    case 'edgeone': return new EdgeOneAdapter(config);
     default:        return new Base64Adapter();
   }
 }
@@ -122,4 +127,4 @@ export async function delFile(id: string): Promise<void> {
 
 // 重新导出类型和类
 export type { StorageAdapter, StorageType, AttachmentData, StorageConfig };
-export { Base64Adapter, VercelBlobAdapter, R2Adapter, WebdavAdapter };
+export { Base64Adapter, VercelAdapter, R2Adapter, WebdavAdapter, EdgeOneAdapter };

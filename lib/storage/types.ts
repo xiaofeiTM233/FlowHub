@@ -1,7 +1,7 @@
 // lib/storage/types.ts
 
 /** 支持的存储类型 */
-export type StorageType = 'vercel' | 'r2' | 'base64' | 'webdav';
+export type StorageType = 'vercel' | 'r2' | 'base64' | 'webdav' | 'edgeone';
 
 /** 从 Options 文档中传入的存储配置 */
 export interface StorageConfig {
@@ -23,6 +23,11 @@ export interface StorageConfig {
   webdavUser?: string;
   webdavPass?: string;
   webdavBasePath?: string;
+
+  // --- EdgeOne Pages Blob ---
+  edgeoneToken?: string;
+  edgeoneProjectId?: string;
+  edgeoneStoreName?: string;
 }
 
 /** 存储适配器统一接口 */
@@ -55,7 +60,7 @@ export interface StorageAdapter {
 
 /** save 方法的返回值 */
 export interface SaveResult {
-  /** 存储标识：vercel/r2 为 URL，base64 为 base64 字符串，webdav 为路径 */
+  /** 存储标识：vercel/r2 为 URL，base64 为 base64 字符串，webdav/edgeone 为 key */
   src: string;
   /** 文件大小（字节） */
   size: number;

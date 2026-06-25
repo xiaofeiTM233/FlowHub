@@ -37,6 +37,7 @@ interface StorageTypeMeta {
 /** 可选的存储类型下拉项 */
 const STORAGE_TYPE_OPTIONS = [
   { label: 'Vercel Blob', value: 'vercel' },
+  { label: 'EdgeOne Blob', value: 'edgeone' },
   { label: 'Cloudflare R2', value: 'r2' },
   { label: 'WebDAV', value: 'webdav' },
 ];
@@ -66,6 +67,14 @@ const STORAGE_TYPE_META: Record<string, StorageTypeMeta> = {
       { key: 'user', label: '用户名', placeholder: '输入 WebDAV 用户名', required: true },
       { key: 'pass', label: '密码 / 应用密码', placeholder: '输入密码', password: true, required: true },
       { key: 'base_path', label: '存储根路径（可选）', placeholder: '/flowhub/' },
+    ],
+  },
+  edgeone: {
+    label: 'EdgeOne Blob',
+    fields: [
+      { key: 'store_name', label: 'Store 名称', placeholder: '输入 Blob Store 名称', required: true },
+      { key: 'project_id', label: '项目 ID', placeholder: 'pages-xxxxxxxx', required: true },
+      { key: 'token', label: 'API Token', placeholder: '输入 EdgeOne Makers API Token', password: true, required: true },
     ],
   },
 };
