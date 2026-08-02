@@ -142,8 +142,12 @@ export async function render(
       timeout: 15000,
       waitUntil: 'load'
     });
-    // Puppeteer 新版兼容
-    await page.waitForNetworkIdle({ timeout: 15000 });
+    // 等待网络空闲
+    await page.waitForNetworkIdle({
+      idleTime: 500,
+      concurrency: 0,
+      timeout: 15000
+    });
     // 等待字体全部加载完成
     await Promise.race([
       page.evaluate(() => document.fonts.ready),
