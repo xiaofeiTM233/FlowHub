@@ -69,3 +69,13 @@ export async function publish(post: any) {
 
   return results;
 }
+
+/**
+ * 判断发布结果是否全部成功
+ * @param results 各平台发布结果
+ */
+export function isAllSuccess(results: Record<string, any> | undefined | null): boolean {
+  if (!results) return false;
+  const values = Object.values(results);
+  return values.length > 0 && values.every((r: any) => r?.status === 'success');
+}

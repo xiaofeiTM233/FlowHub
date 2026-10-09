@@ -58,8 +58,8 @@ export const POST = withApi(async (request) => {
   // 2. 遍历平台发布
   results = await publish(post);
 
-  // 3. 更新数据库中帖子
-  post.type = 'published';
+  // 3. 更新数据库中帖子（存在失败平台时标记为 partial，可再次调用本接口重试失败平台）
+  post.type = isAllSuccess(results) ? 'published' : 'partial';
   post.results = results;
   post.markModified && post.markModified('results');
   await post.save();

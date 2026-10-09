@@ -1,7 +1,7 @@
 // app/api/drafts/review/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { pushReview, getTags } from '@/lib/review';
-import { publish } from '@/lib/publish';
+import { publish, isAllSuccess } from '@/lib/publish';
 import { getFile } from '@/lib/storage';
 import { toRender } from '@/lib/renderer';
 import { withApi } from "@/lib/api";
@@ -292,7 +292,8 @@ export const POST = withApi(async (request, user) => {
       if (option.publish_direct) {
         console.log(`[Review] 达成发帖条件，推送发布：${draft._id}`)
         results = await publish(post);
-        post.type = 'published';
+        // 存在失败平台时标记为 partial，可再次调用发布接口重试
+        post.type = isAllSuccess(results) ? 'published' : 'partial';
         post.results = results;
         post.markModified && draft.markModified('results');
       }

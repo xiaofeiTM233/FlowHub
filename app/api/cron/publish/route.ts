@@ -26,7 +26,8 @@ export const GET = withApi(async () => {
   for (const post of posts) {
     try {
       const results = await publish(post);
-      post.type = 'published';
+      // 存在失败平台时标记为 partial，下次调用发布接口可重试
+      post.type = isAllSuccess(results) ? 'published' : 'partial';
       post.results = results;
       post.markModified && post.markModified('results');
       await post.save();
