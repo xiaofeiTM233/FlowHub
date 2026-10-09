@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { pushReview } from '@/lib/review';
 import { toRender } from '@/lib/renderer';
 import { getFile } from '@/lib/storage';
-import { authApi } from "@/lib/auth";
+import { withApi } from "@/lib/api";
 import dbConnect from '@/lib/db';
 import Draft from '@/models/drafts';
 import Account from '@/models/accounts';
@@ -58,18 +58,8 @@ export async function GET(request: NextRequest) {
  * @param request 包含投稿内容的请求
  * @returns 渲染后的 PNG 图片
  */
-export async function POST(request: NextRequest) {
-  try {
-    // 1. 连接数据库并解析请求体
-    await dbConnect();
-    // 鉴权
-    const user = await authApi(request);
-    if (!user) {
-      return NextResponse.json({
-        code: -4,
-        message: 'Unauthorized'
-      }, { status: 401 });
-    }
+export const POST = withApi(async (request) => {
+    // 1. 解析请求体
     const body = await request.json();
     // 2. 获取配置选项
     let option = await Option.findById('000000000000000000000000');
@@ -179,11 +169,4 @@ export async function POST(request: NextRequest) {
         base64: result
       }
     });
-  } catch (error) {
-    console.error('[Render] 渲染失败:', error);
-    return NextResponse.json(
-      { code: -1, message: '服务器内部错误', error: error instanceof Error ? error.message : '发生未知错误' },
-      { status: 500 }
-    );
-  }
-}
+});

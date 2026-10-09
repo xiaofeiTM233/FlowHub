@@ -2,15 +2,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { biliStat } from '@/lib/adapter/bili';
 import { qzoneStat } from '@/lib/adapter/qzone';
-import dbConnect from '@/lib/db';
+import { withApi } from "@/lib/api";
 import Account from '@/models/accounts';
 
 /**
  * 获取并更新所有平台账号的统计信息
  * @returns 平台账号的统计信息
  */
-export async function GET(request: NextRequest) {
-  await dbConnect();
+export const GET = withApi(async (request) => {
   // 解析查询参数：支持按平台筛选
   const aids = (() => {
     const param = new URL(request.url).searchParams.get('platform');
@@ -39,4 +38,4 @@ export async function GET(request: NextRequest) {
     message: '已获取并更新账号统计信息',
     data: stats
   }, { status: 200 });
-}
+});

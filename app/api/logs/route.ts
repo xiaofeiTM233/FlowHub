@@ -1,24 +1,13 @@
 // app/api/logs/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { authApi } from '@/lib/auth';
-import dbConnect from '@/lib/db';
+import { withApi } from '@/lib/api';
 import Log from '@/models/logs';
 
 /**
  * 获取发布日志列表
  * 支持分页和筛选（状态、平台、帖子ID）
  */
-export async function GET(request: NextRequest) {
-  await dbConnect();
-  // 鉴权
-  const user = await authApi(request);
-  if (!user || !['admin', 'sysop'].includes(user.role)) {
-    return NextResponse.json({
-      code: -4,
-      message: 'Unauthorized'
-    }, { status: 401 });
-  }
-
+export const GET = withApi(async (request) => {
   const { searchParams } = request.nextUrl;
   const current = parseInt(searchParams.get('current') || '1', 10);
   const pageSize = parseInt(searchParams.get('pageSize') || '20', 10);
@@ -46,4 +35,4 @@ export async function GET(request: NextRequest) {
       total,
     },
   }, { status: 200 });
-}
+}, ['admin', 'sysop']);

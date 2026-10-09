@@ -2,8 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { biliDelete } from '@/lib/adapter/bili';
 import { qzoneDelete } from '@/lib/adapter/qzone';
-import { authApi } from "@/lib/auth";
-import dbConnect from '@/lib/db';
+import { withApi } from "@/lib/api";
 import Account from '@/models/accounts';
 import Post from '@/models/posts';
 
@@ -12,16 +11,7 @@ import Post from '@/models/posts';
  * @param request 包含帖子 _id 的 POST 请求
  * @returns 各平台删除结果
  */
-export async function POST(request: NextRequest) {
-  await dbConnect();
-  // 鉴权
-  const user = await authApi(request);
-  if (!user || !['admin', 'sysop'].includes(user.role)) {
-    return NextResponse.json({
-      code: -4,
-      message: 'Unauthorized'
-    }, { status: 401 });
-  }
+export const POST = withApi(async (request) => {
   const body = await request.json();
   const { _id } = body;
 
@@ -88,4 +78,4 @@ export async function POST(request: NextRequest) {
     message: "删除成功",
     data: deleteResults
   }, { status: 200 });
-}
+}, ['admin', 'sysop']);

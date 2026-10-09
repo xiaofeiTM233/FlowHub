@@ -1,8 +1,7 @@
-// app/api/publish/route.ts
+// app/api/posts/publish/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { publish } from '@/lib/publish';
-import { authApi } from "@/lib/auth";
-import dbConnect from '@/lib/db';
+import { publish, isAllSuccess } from '@/lib/publish';
+import { withApi } from "@/lib/api";
 import Post from '@/models/posts';
 
 /**
@@ -10,16 +9,7 @@ import Post from '@/models/posts';
  * @param request 包含 _id 或完整帖子内容的请求体
  * @returns 各平台发布结果
  */
-export async function POST(request: NextRequest) {
-  await dbConnect();
-  // 鉴权
-  const user = await authApi(request);
-  if (!user || !['admin', 'sysop'].includes(user.role)) {
-    return NextResponse.json({
-      code: -4,
-      message: 'Unauthorized'
-    }, { status: 401 });
-  }
+export const POST = withApi(async (request) => {
   const body = await request.json();
   let post;
 
@@ -43,7 +33,7 @@ export async function POST(request: NextRequest) {
     await post.save();
   }
   let results = post.results || {};
-  
+
   // 如果是已发布状态，直接返回结果
   if (post.type === 'published') {
     return NextResponse.json({
@@ -67,4 +57,4 @@ export async function POST(request: NextRequest) {
     message: "success",
     data: results
   }, { status: 200 });
-}
+}, ['admin', 'sysop']);

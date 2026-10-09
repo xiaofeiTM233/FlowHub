@@ -1,22 +1,14 @@
 // app/api/review/list/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/lib/db';
+import { withApi } from '@/lib/api';
 import Draft from '@/models/drafts';
-import mongoose from 'mongoose';
-
-/**
- * 草稿数据类型定义
- */
-type DraftType = any; 
 
 /**
  * 获取审核列表数据
  * 支持分页、筛选和搜索功能
  */
-export async function GET(request: NextRequest) {
-  try {
-    await dbConnect();
-    const { searchParams } = request.nextUrl;
+export const GET = withApi(async (request) => {
+  const { searchParams } = request.nextUrl;
     // 分页参数
     const current = parseInt(searchParams.get('current') || '1', 10);
     const pageSize = parseInt(searchParams.get('pageSize') || '10', 10);
@@ -84,12 +76,4 @@ export async function GET(request: NextRequest) {
         total,
       }
     });
-  } catch (error) {
-    console.error('[ReviewList] 获取审核列表失败:', error);
-    return NextResponse.json({ 
-        code: -1, 
-        message: '服务器内部错误' 
-      },{ status: 500 }
-    );
-  }
-}
+});

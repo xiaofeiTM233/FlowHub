@@ -4,8 +4,7 @@ import { pushReview, getTags } from '@/lib/review';
 import { publish } from '@/lib/publish';
 import { getFile } from '@/lib/storage';
 import { toRender } from '@/lib/renderer';
-import { authApi } from "@/lib/auth";
-import dbConnect from '@/lib/db';
+import { withApi } from "@/lib/api";
 import Draft from '@/models/drafts';
 import Post from '@/models/posts';
 import Account from '@/models/accounts';
@@ -16,70 +15,43 @@ import Option from '@/models/options';
  * @param request 请求应包含查询参数 cid
  * @returns 帖子的 review 字段内容
  */
-export async function GET(request: NextRequest) {
-  try {
-    await dbConnect();
-    // 鉴权
-    const user = await authApi(request);
-    if (!user) {
-      return NextResponse.json({
-        code: -4,
-        message: 'Unauthorized'
-      }, { status: 401 });
-    }
-    // 获取 cid
-    const searchParams = new URLSearchParams(request.url.split('?')[1]);
-    const cid = searchParams.get('cid');
-    // 1. 验证参数
-    if (!cid) {
-      return NextResponse.json({
-        code: -1,
-        message: "缺少参数"
-      }, { status: 400 });
-    }
-    // 2. 根据 cid (即 _id) 查找帖子
-    const draft = await Draft.findById(cid);
-    if (!draft) {
-      return NextResponse.json({
-        code: -1,
-        message: `未找到ID为 ${cid} 的帖子`
-      }, { status: 404 });
-    }
-    let review = draft;
-    delete review.sender.userid;
-    delete review.sender.nickname;
-    // 3. 返回帖子内容
-    return NextResponse.json({
-      code: 0,
-      message: "获取审核信息成功",
-      data: review || {}
-    }, { status: 200 });
-  } catch (error: any) {
-    console.error('获取审核信息失败:', error);
+export const GET = withApi(async (request) => {
+  // 获取 cid
+  const searchParams = new URLSearchParams(request.url.split('?')[1]);
+  const cid = searchParams.get('cid');
+  // 1. 验证参数
+  if (!cid) {
     return NextResponse.json({
       code: -1,
-      message: error.message || '服务器内部错误'
-    }, { status: 500 });
+      message: "缺少参数"
+    }, { status: 400 });
   }
-}
+  // 2. 根据 cid (即 _id) 查找帖子
+  const draft = await Draft.findById(cid);
+  if (!draft) {
+    return NextResponse.json({
+      code: -1,
+      message: `未找到ID为 ${cid} 的帖子`
+    }, { status: 404 });
+  }
+  let review = draft;
+  delete review.sender.userid;
+  delete review.sender.nickname;
+  // 3. 返回帖子内容
+  return NextResponse.json({
+    code: 0,
+    message: "获取审核信息成功",
+    data: review || {}
+  }, { status: 200 });
+});
 
 /**
  * 对帖子执行审核操作
  * @param request 请求体包含 cid, action 和其他可能的参数
  * @returns 操作结果
  */
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    await dbConnect();
-    // 鉴权
-    const user = await authApi(request);
-    if (!user) {
-      return NextResponse.json({
-        code: -4,
-        message: 'Unauthorized'
-      }, { status: 401 });
-    }
+export const POST = withApi(async (request, user) => {
+  const body = await request.json();
 
     // 获取配置选项
     let option = await Option.findById('000000000000000000000000');
@@ -342,12 +314,4 @@ export async function POST(request: NextRequest) {
       data: draft.review,
       ...(results ? { results } : {})
     }, { status: 200 });
-
-  } catch (error: any) {
-    console.error('执行审核操作失败:', error);
-    return NextResponse.json({
-      code: -1,
-      message: error.message || '服务器内部错误'
-    }, { status: 500 });
-  }
-}
+});
