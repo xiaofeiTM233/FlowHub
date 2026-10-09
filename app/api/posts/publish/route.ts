@@ -43,6 +43,18 @@ export const POST = withApi(async (request) => {
     }, { status: 200 });
   }
 
+  // 指定了定时发布时间则保存后等待定时任务发布
+  if (body.scheduled_at && body.scheduled_at > Date.now()) {
+    post.type = 'scheduled';
+    post.scheduled_at = body.scheduled_at;
+    await post.save();
+    return NextResponse.json({
+      code: 0,
+      message: "scheduled",
+      data: { _id: post._id, scheduled_at: post.scheduled_at }
+    }, { status: 200 });
+  }
+
   // 2. 遍历平台发布
   results = await publish(post);
 

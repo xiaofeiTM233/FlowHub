@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 const postSchema = new mongoose.Schema({
   type: { type: String, default: 'draft' },
   timestamp: { type: Number, default: Date.now },
+  scheduled_at: { type: Number },
   cid: { type: String },
   sender: {
     source: { type: String, default: 'manual' },
