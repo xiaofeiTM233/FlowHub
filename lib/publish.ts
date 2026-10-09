@@ -23,10 +23,10 @@ export async function publish(post: any) {
     content.images = await getFile(content.images, 'base64');
   }
 
-  // 遍历平台发布
-  for (const aid of post.sender.platform) {
+  // 并发发布到各平台
+  await Promise.all(post.sender.platform.map(async (aid: string) => {
     // 已发布则跳过
-    if (results[aid]?.status === 'success') continue;
+    if (results[aid]?.status === 'success') return;
     const account = await Account.findOne({ aid });
 
     if (account.platform === 'bili') {
@@ -38,7 +38,7 @@ export async function publish(post: any) {
     } else {
       results[aid] = { platform: account.platform, status: 'error', message: '不支持的平台' };
     }
-  }
-  
+  }));
+
   return results;
 }
