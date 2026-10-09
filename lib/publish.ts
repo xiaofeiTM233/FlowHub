@@ -1,8 +1,27 @@
 // lib/publish.ts
 import Account from '@/models/accounts';
+import Log from '@/models/logs';
 import { biliPlus } from '@/lib/adapter/bili';
 import { qzonePlus } from '@/lib/adapter/qzone';
 import { getFile } from '@/lib/storage';
+
+/**
+ * 记录单平台发布日志
+ */
+async function logPublish(post: any, aid: string, platform: string, status: string, message: string, duration: number) {
+  try {
+    await Log.create({
+      post_id: post._id?.toString(),
+      aid,
+      platform,
+      status,
+      message,
+      duration
+    });
+  } catch (error) {
+    console.error('[Publish] 写入发布日志失败:', error);
+  }
+}
 
 /**
  * 将帖子发布到所有指定的平台
@@ -28,16 +47,24 @@ export async function publish(post: any) {
     // 已发布则跳过
     if (results[aid]?.status === 'success') return;
     const account = await Account.findOne({ aid });
+    const start = Date.now();
 
-    if (account.platform === 'bili') {
-      // bili
-      results[aid] = await biliPlus(account, content);
-    } else if (account.platform === 'qzone') {
-      // qzone
-      results[aid] = await qzonePlus(account, content);
-    } else {
-      results[aid] = { platform: account.platform, status: 'error', message: '不支持的平台' };
+    try {
+      if (account.platform === 'bili') {
+        // bili
+        results[aid] = await biliPlus(account, content);
+      } else if (account.platform === 'qzone') {
+        // qzone
+        results[aid] = await qzonePlus(account, content);
+      } else {
+        results[aid] = { platform: account.platform, status: 'error', message: '不支持的平台' };
+      }
+    } catch (error: any) {
+      // 适配器异常也记录为失败结果，便于重试
+      results[aid] = { platform: account.platform, status: 'error', message: error?.message || String(error) };
     }
+    // 记录发布日志
+    await logPublish(post, aid, account.platform, results[aid].status, results[aid].message, Date.now() - start);
   }));
 
   return results;

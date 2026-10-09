@@ -10,6 +10,7 @@ import {
   ControlOutlined,      // 系统管理
   TeamOutlined,         // 审核员
   SettingOutlined,      // 系统设置
+  FileDoneOutlined,     // 发布日志
   IdcardOutlined,       // 我的账号
   DashboardOutlined,    // 仪表盘
   LoginOutlined,        // 登录
@@ -69,6 +70,11 @@ export const menuData = [
         path: '/settings/options',
         name: '系统设置',
         icon: <SettingOutlined />,
+      },
+      {
+        path: '/settings/logs',
+        name: '发布日志',
+        icon: <FileDoneOutlined />,
       },
     ],
   },
