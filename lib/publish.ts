@@ -2,7 +2,7 @@
 import Account from '@/models/accounts';
 import Log from '@/models/logs';
 import { biliPlus } from '@/lib/adapter/bili';
-import { qzonePlus } from '@/lib/adapter/qzone';
+import { qzonePlusTrpc } from '@/lib/adapter/qzone';
 import { getFile } from '@/lib/storage';
 
 /**
@@ -54,8 +54,8 @@ export async function publish(post: any) {
         // bili
         results[aid] = await biliPlus(account, content);
       } else if (account.platform === 'qzone') {
-        // qzone
-        results[aid] = await qzonePlus(account, content);
+        // qzone（trpc 版上传+发布）
+        results[aid] = await qzonePlusTrpc(account, content);
       } else {
         results[aid] = { platform: account.platform, status: 'error', message: '不支持的平台' };
       }
