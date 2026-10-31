@@ -34,9 +34,13 @@ export const GET = withApi(async (request) => {
       message: `未找到ID为 ${cid} 的帖子`
     }, { status: 404 });
   }
-  let review = draft;
-  delete review.sender.userid;
-  delete review.sender.nickname;
+  // 转成普通对象后再删字段：直接在 Mongoose 文档上 delete 不会移除 subdocument 中
+  // 已定义的路径，序列化时仍会带出投稿人的 userid / nickname
+  const review: any = draft.toObject();
+  if (review.sender) {
+    delete review.sender.userid;
+    delete review.sender.nickname;
+  }
   // 3. 返回帖子内容
   return NextResponse.json({
     code: 0,
@@ -202,7 +206,7 @@ export const POST = withApi(async (request, user) => {
           return NextResponse.json({
             code: 0,
             message: `获取标签`,
-            data: tags.data
+            data: tags
           }, { status: 200 });
         } else {
           return NextResponse.json({
@@ -295,7 +299,7 @@ export const POST = withApi(async (request, user) => {
         // 存在失败平台时标记为 partial，可再次调用发布接口重试
         post.type = isAllSuccess(results) ? 'published' : 'partial';
         post.results = results;
-        post.markModified && draft.markModified('results');
+        post.markModified?.('results');
       }
       await post.save();
     }
