@@ -247,23 +247,22 @@ export async function toRender(
   const data = { ...content };
   data.time = new Date(ts + (8 * 60 * 60 * 1000)).toISOString().slice(0, 19).replace('T', ' ');
   // 3. 选择本地渲染 or 远程渲染服务
+  // 附件场景不需要 base64 中间产物：本地渲染直接取 Buffer，
+  // 省去整张长截图先编码成 base64 字符串、再解码回 Buffer 的内存与 CPU 开销
+  const effectiveType: OutputType = att ? 'buffer' : outputType;
   let image: any;
   if (process.env.RENDER_TYPE === '0' || (process.env.RENDER_TYPE === '1' && process.env.REMOTE_CHROME_URL)) {
     // 调用本地渲染函数
-    image = await render(template, data, outputType);
+    image = await render(template, data, effectiveType);
   } else if (process.env.RENDER_TYPE === '2' && process.env.RENDER_URL) {
-    // 调用远程渲染函数
-    let newType: 'base64' | 'base64Array' | 'html';
-    if (outputType === 'buffer') {
-      newType = 'base64';
-    } else {
-      newType = outputType;
-    }
-    const cfrender = await axios.post(process.env.RENDER_URL!, { template, data, outputType: newType });
-    if (outputType === 'buffer') {
+    // 调用远程渲染函数（远程服务只接受 base64 / base64Array / html）
+    const remoteType: 'base64' | 'base64Array' | 'html' =
+      effectiveType === 'buffer' ? 'base64' : effectiveType;
+    const cfrender = await axios.post(process.env.RENDER_URL!, { template, data, outputType: remoteType });
+    if (effectiveType === 'buffer') {
       image = Buffer.from(cfrender.data.base64, 'base64');
     } else {
-      image = cfrender.data[outputType];
+      image = cfrender.data[effectiveType];
     }
   } else {
     throw new Error('服务器内部错误：未设置渲染函数');
