@@ -259,10 +259,11 @@ export async function qzoneDelete(account: any, tid: string): Promise<any> {
 /**
  * qzonePlus ｜ 封装：上传+发布
  * @param account 账号对象
- * @param content 帖子内容
+ * @param content 帖子内容（images 为附件 ID）
+ * @param loadImage 按附件 ID 读取 base64 的函数
  * @returns 发布结果
  */
-export async function qzonePlus(account: any, content: { text: string, images: string[] }) {
+export async function qzonePlus(account: any, content: { text: string, images: string[] }, loadImage: (id: string) => Promise<string>) {
   console.log('[Adapter][qzone][qzonePlus]', `封装-${account.aid}`);
   try {
     // 检查在线
@@ -272,8 +273,10 @@ export async function qzonePlus(account: any, content: { text: string, images: s
     }
     const pics = [];
     if (content.images && content.images.length > 0) {
-      for (const image of content.images) {
-        pics.push(await qzoneUpload(account, image));
+      for (const imageId of content.images) {
+        // 逐张读取并上传，避免一次性把所有图片转成 base64 常驻内存
+        const base64 = await loadImage(imageId);
+        pics.push(await qzoneUpload(account, base64));
       }
     }
     const data = await qzonePublish(account, pics, content.text);
@@ -500,10 +503,11 @@ export async function qzoneDeleteTrpc(account: any, unionId: any): Promise<any> 
 /**
  * qzonePlusTrpc ｜ trpc 封装：上传+发布
  * @param account 账号对象
- * @param content 帖子内容
+ * @param content 帖子内容（images 为附件 ID）
+ * @param loadImage 按附件 ID 读取 base64 的函数
  * @returns 发布结果
  */
-export async function qzonePlusTrpc(account: any, content: { text: string, images: string[] }) {
+export async function qzonePlusTrpc(account: any, content: { text: string, images: string[] }, loadImage: (id: string) => Promise<string>) {
 	console.log('[Adapter][qzone][qzonePlusTrpc]', `trpc封装-${account.aid}`);
 	try {
 		// 检查在线
@@ -513,8 +517,10 @@ export async function qzonePlusTrpc(account: any, content: { text: string, image
 		}
 		const pics = [];
 		if (content.images && content.images.length > 0) {
-			for (const image of content.images) {
-				pics.push(await qzoneUploadTrpc(account, image));
+			for (const imageId of content.images) {
+				// 逐张读取并上传，避免一次性把所有图片转成 base64 常驻内存
+				const base64 = await loadImage(imageId);
+				pics.push(await qzoneUploadTrpc(account, base64));
 			}
 		}
 		const data = await qzonePublishTrpc(account, content.text, pics);

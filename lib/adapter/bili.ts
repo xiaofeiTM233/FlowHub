@@ -156,15 +156,18 @@ export async function biliStat(account: any): Promise<any> {
 /**
  * biliPlus ｜ 封装：上传+发布
  * @param account 账号对象
- * @param content 帖子内容
+ * @param content 帖子内容（images 为附件 ID）
+ * @param loadImage 按附件 ID 读取 base64 的函数
  * @returns 发布结果
  */
-export async function biliPlus(account: any, content: any) {
+export async function biliPlus(account: any, content: any, loadImage: (id: string) => Promise<string>) {
   try {
     const pics = [];
     if (content.images && content.images.length > 0) {
-      for (const image of content.images) {
-        pics.push(await biliUpload(account, image));
+      for (const imageId of content.images) {
+        // 逐张读取并上传，避免一次性把所有图片转成 base64 常驻内存
+        const base64 = await loadImage(imageId);
+        pics.push(await biliUpload(account, base64));
       }
     }
     const contents = [

@@ -29,7 +29,8 @@ async function logPublish(post: any, aid: string, platform: string, status: stri
  * @returns 各平台发布结果
  */
 export async function publish(post: any) {
-  let results = post.results || {};
+  // 复制一份结果，避免发布过程中直接改动文档上的对象
+  const results: Record<string, any> = { ...(post.results || {}) };
   const content = { ...post.content };
 
   // 已发布则直接返回结果
@@ -37,34 +38,48 @@ export async function publish(post: any) {
     return results;
   }
 
-  // 图片引用 → base64（适配器仍使用 base64 上传）
-  if (content.images && content.images.length > 0) {
-    content.images = await getFile(content.images, 'base64');
-  }
+  // 图片按需读取：适配器在上传每张图前才取 base64，避免整批图片常驻内存
+  const loadImage = async (id: string): Promise<string> => {
+    const [base64] = await getFile([id], 'base64');
+    if (typeof base64 !== 'string') {
+      throw new Error(`读取附件 ${id} 失败`);
+    }
+    return base64;
+  };
 
-  // 并发发布到各平台
-  await Promise.all(post.sender.platform.map(async (aid: string) => {
+  // 并发发布到各平台：单个平台失败（含账号缺失）不影响其他平台
+  const platforms: string[] = Array.isArray(post.sender?.platform) ? post.sender.platform : [];
+  await Promise.all(platforms.map(async (aid: string) => {
     // 已发布则跳过
     if (results[aid]?.status === 'success') return;
-    const account = await Account.findOne({ aid });
     const start = Date.now();
+    let platform = 'unknown';
+    let outcome: any;
 
     try {
-      if (account.platform === 'bili') {
-        // bili
-        results[aid] = await biliPlus(account, content);
-      } else if (account.platform === 'qzone') {
-        // qzone（trpc 版上传+发布）
-        results[aid] = await qzonePlusTrpc(account, content);
+      const account = await Account.findOne({ aid });
+      if (!account) {
+        // 账号缺失只影响该平台，不再让整批发布抛错中断
+        outcome = { platform, status: 'error', message: `账号 ${aid} 不存在或已被删除` };
       } else {
-        results[aid] = { platform: account.platform, status: 'error', message: '不支持的平台' };
+        platform = account.platform || 'unknown';
+        if (platform === 'bili') {
+          // bili
+          outcome = await biliPlus(account, content, loadImage);
+        } else if (platform === 'qzone') {
+          // qzone（trpc 版上传+发布）
+          outcome = await qzonePlusTrpc(account, content, loadImage);
+        } else {
+          outcome = { platform, status: 'error', message: '不支持的平台' };
+        }
       }
     } catch (error: any) {
       // 适配器异常也记录为失败结果，便于重试
-      results[aid] = { platform: account.platform, status: 'error', message: error?.message || String(error) };
+      outcome = { platform, status: 'error', message: error?.message || String(error) };
     }
+    results[aid] = outcome;
     // 记录发布日志
-    await logPublish(post, aid, account.platform, results[aid].status, results[aid].message, Date.now() - start);
+    await logPublish(post, aid, platform, outcome.status, outcome.message, Date.now() - start);
   }));
 
   return results;
