@@ -1,9 +1,7 @@
 // app/api/posts/delete/route.ts
-import { NextRequest, NextResponse } from "next/server";
-import { biliDelete } from '@/lib/adapter/bili';
-import { qzoneDelete } from '@/lib/adapter/qzone';
+import { NextResponse } from "next/server";
+import { deletePost } from '@/lib/delete';
 import { withApi } from "@/lib/api";
-import Account from '@/models/accounts';
 import Post from '@/models/posts';
 
 /**
@@ -40,33 +38,8 @@ export const POST = withApi(async (request) => {
     }, { status: 200 });
   }
 
-  const results = post.results || {};
-  let deleteResults: { [key: string]: any } = {};
-
-  // 3. 遍历已发布的平台并执行删除操作
-  for (const aid in results) {
-    // 获取单个 aid 的 result
-    const result = results[aid];
-    const account = await Account.findOne({ aid });
-    let tid: string | undefined;
-    // 根据平台类型，从 result.data 中提取相应的 ID
-    if (account.platform === 'bili') {
-      tid = result.data.dyn_id_str;
-    } else if (account.platform === 'qzone') {
-      tid = result.data.t1_tid;
-    }
-    // 如果成功提取到 ID，则调用删除函数
-    if (tid) {
-      if (account.platform === 'bili') {
-        deleteResults[aid] = await biliDelete(account, tid);
-      } else if (account.platform === 'qzone') {
-        deleteResults[aid] = await qzoneDelete(account, tid);
-      }
-    } else {
-      // 如果没有找到对应的 ID，则记录为错误
-      deleteResults[aid] = { platform: account.platform, status: 'error', message: '未能在发布结果中找到用于删除的ID' };
-    }
-  }
+  // 3. 逐平台删除（账号缺失、平台未发布成功等情况只影响该平台）
+  const deleteResults = await deletePost(post);
 
   // 4. 更新数据库中帖子的状态为 "deleted"
   post.type = 'deleted';
