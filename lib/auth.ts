@@ -95,7 +95,12 @@ async function checkKey(key: string): Promise<User | null> {
   }
 }
 
-export async function authApi(request: NextRequest): Promise<User | null> {
+/**
+ * API 鉴权：Session → x-api-key →（可选）Cron 密钥
+ * @param request 请求对象
+ * @param options.allowCron 是否接受 Vercel Cron 的 Bearer 密钥（仅定时任务路由开启）
+ */
+export async function authApi(request: NextRequest, options?: { allowCron?: boolean }): Promise<User | null> {
   // 1. Session 认证
   const session = await auth();
   if (session?.user) {
@@ -111,7 +116,16 @@ export async function authApi(request: NextRequest): Promise<User | null> {
       return user;
     }
   }
-  // 3. 所有认证方式均失败
+  // 3. Cron 密钥认证：Vercel Cron 不携带 Session/API Key，只会带上
+  // Authorization: Bearer $CRON_SECRET
+  if (options?.allowCron) {
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`) {
+      console.log('[Auth][Api] API 请求通过 Cron 密钥认证');
+      return { id: 'cron', mid: 'cron', role: 'sysop' } as User;
+    }
+  }
+  // 4. 所有认证方式均失败
   console.log('[Auth][Api] API 请求认证失败');
   return null;
 }

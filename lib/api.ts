@@ -10,13 +10,14 @@ export type ApiHandler = (request: NextRequest, user: User) => Promise<NextRespo
  * API 路由包装器：统一数据库连接、鉴权与错误处理
  * @param handler 路由处理函数，接收 request 与已认证的 user
  * @param roles 允许访问的角色列表，不传则仅需登录
+ * @param options 额外鉴权选项，见 authApi
  */
-export function withApi(handler: ApiHandler, roles?: string[]) {
+export function withApi(handler: ApiHandler, roles?: string[], options?: { allowCron?: boolean }) {
   return async (request: NextRequest, _context?: unknown): Promise<NextResponse> => {
     try {
       await dbConnect();
       // 鉴权
-      const user = await authApi(request);
+      const user = await authApi(request, options);
       if (!user || (roles && !roles.includes(user.role))) {
         return NextResponse.json({
           code: -4,
