@@ -13,6 +13,7 @@
     "@aws-sdk/client-s3": "^3.1061.0",
     "@edgeone/pages-blob": "^0.0.13",
     "@sparticuz/chromium-min": "^149.0.0",
+    "@uiw/react-md-editor": "^4.2.0",
     "@vercel/blob": "^2.4.0",
     "antd": "^6.4.3",
     "axios": "^1.17.0",
