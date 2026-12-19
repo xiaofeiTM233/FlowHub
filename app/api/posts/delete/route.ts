@@ -1,7 +1,9 @@
 // app/api/posts/delete/route.ts
 import { NextResponse } from "next/server";
-import { deletePost } from '@/lib/delete';
+import { biliDelete } from '@/lib/adapter/bili';
+import { qzoneDelete, qzoneDeleteTrpc } from '@/lib/adapter/qzone';
 import { withApi } from "@/lib/api";
+import Account from '@/models/accounts';
 import Post from '@/models/posts';
 
 /**
@@ -39,7 +41,67 @@ export const POST = withApi(async (request) => {
   }
 
   // 3. 逐平台删除（账号缺失、平台未发布成功等情况只影响该平台）
-  const deleteResults = await deletePost(post);
+  const results = post.results || {};
+  const deleteResults: Record<string, any> = {};
+
+  for (const [aid, result] of Object.entries<any>(results)) {
+    // 未发布成功的平台没有可删的动态，跳过而不是当成错误
+    if (result?.status !== 'success') {
+      deleteResults[aid] = {
+        platform: result?.platform || 'unknown',
+        status: 'skipped',
+        message: '该平台未发布成功，跳过删除',
+      };
+      continue;
+    }
+
+    // 账号缺失只影响该平台
+    const account = await Account.findOne({ aid });
+    const platform = result?.platform || account?.platform || 'unknown';
+    if (!account) {
+      deleteResults[aid] = {
+        platform,
+        status: 'error',
+        message: `账号 ${aid} 不存在或已被删除`,
+      };
+      continue;
+    }
+
+    const data = result.data ?? {};
+    let remove: (() => Promise<any>) | null = null;
+    if (platform === 'bili' && data.dyn_id_str) {
+      const dynId = String(data.dyn_id_str);
+      remove = () => biliDelete(account, dynId);
+    } else if (platform === 'qzone') {
+      // trpc 发布返回 union_id，优先用它走 trpc 删除
+      if (result.union_id) {
+        remove = () => qzoneDeleteTrpc(account, result.union_id);
+      } else if (data.t1_tid) {
+        // 旧 CGI 发布返回 t1_tid
+        const tid = String(data.t1_tid);
+        remove = () => qzoneDelete(account, tid);
+      }
+    }
+
+    if (!remove) {
+      deleteResults[aid] = {
+        platform,
+        status: 'error',
+        message: '未能在发布结果中找到用于删除的ID',
+      };
+      continue;
+    }
+
+    try {
+      deleteResults[aid] = await remove();
+    } catch (error: any) {
+      deleteResults[aid] = {
+        platform,
+        status: 'error',
+        message: error?.message || String(error),
+      };
+    }
+  }
 
   // 4. 更新数据库中帖子的状态为 "deleted"
   post.type = 'deleted';
