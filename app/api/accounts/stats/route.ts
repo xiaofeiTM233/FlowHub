@@ -1,7 +1,7 @@
 // app/api/accounts/stats/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { biliStat } from '@/lib/adapter/bili';
-import { qzoneStat } from '@/lib/adapter/qzone';
+import { qzoneStatTrpc } from '@/lib/adapter/qzone';
 import { withApi } from "@/lib/api";
 import Account from '@/models/accounts';
 
@@ -25,7 +25,7 @@ export const GET = withApi(async (request) => {
     if (account.platform === 'bili') {
       stat = await biliStat(account);
     } else if (account.platform === 'qzone') {
-      stat = await qzoneStat(account);
+      stat = await qzoneStatTrpc(account);
     }
     // 更新账号统计信息并保存
     account.stats = stat;
