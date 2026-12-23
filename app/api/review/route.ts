@@ -1,9 +1,9 @@
-// app/api/drafts/review/route.ts
+// app/api/review/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { pushReview, getTags } from '@/lib/review';
 import { publish, isAllSuccess } from '@/lib/publish';
 import { getFile } from '@/lib/storage';
-import { toRender } from '@/lib/renderer';
+import { toRender } from '@/lib/render';
 import { withApi } from "@/lib/api";
 import Draft from '@/models/drafts';
 import Post from '@/models/posts';

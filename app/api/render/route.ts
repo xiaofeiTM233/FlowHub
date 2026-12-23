@@ -1,7 +1,7 @@
 // app/api/render/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { pushReview } from '@/lib/review';
-import { toRender } from '@/lib/renderer';
+import { toRender } from '@/lib/render';
 import { getFile } from '@/lib/storage';
 import { withApi } from "@/lib/api";
 import dbConnect from '@/lib/db';
